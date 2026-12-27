@@ -40,6 +40,17 @@ class Library {
         }
     }
 
+    removeBook(id) {
+        // Remove the book from the books array
+        this.books = this.books.filter(book => book.id !== id);
+
+        // Find and remove the matching table row from the DOM
+        const row = document.getElementById(id);
+        if (row) {
+            row.remove();
+        }
+    }
+
     addBook() {
         // Select the title, author, and read inputs from the form.
         const titleInput = document.querySelector("#title");
@@ -75,6 +86,7 @@ class Library {
         const titleCell = document.createElement("td");
         const authorCell = document.createElement("td");
         const readCell = document.createElement("td");
+        const removeCell = document.createElement("td");
 
         titleCell.textContent = book.title;
         authorCell.textContent = book.author;
@@ -93,11 +105,21 @@ class Library {
             this.markRead(readCheckbox, book.id);
         });
 
+        // Creat a Remove button for the remove cell
+        const removeBtn = document.createElement("button");
+        removeBtn.textContent = "Remove";
+        removeBtn.type = "button";
+        removeBtn.addEventListener("click", () => {
+            this.removeBook(book.id);
+        });
+
         readCell.appendChild(readCheckbox);
+        removeCell.appendChild(removeBtn);
 
         newRow.appendChild(titleCell);
         newRow.appendChild(authorCell);
         newRow.appendChild(readCell);
+        newRow.appendChild(removeCell);
 
         this.tbody.appendChild(newRow);
     }

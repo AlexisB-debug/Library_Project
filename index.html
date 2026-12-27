@@ -4,6 +4,19 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Library Project</title>
+    <style>
+      .star-btn {
+        background: none;
+        border: none;
+        cursor: pointer;
+        font-size: 1.2rem;
+        color: gray;
+      }
+
+      .star-btn.favorited {
+        color: #f5b301;
+      }
+    </style>
   </head>
   <body>
     <main
@@ -31,6 +44,10 @@
               <label for="read">Read:</label>
               <input type="checkbox" id="read" name="read" />
             </div>
+            <div>
+              <label for="favorite">Favorite:</label>
+              <input type="checkbox" id="favorite" name="favorite" />
+            </div>
             <button type="submit" id="addBtn">Add book</button>
            </form>
           <table id="table" style="min-width: 680px; margin: 2rem">
@@ -39,6 +56,7 @@
                 <th>Title</th>
                 <th>Author</th>
                 <th>Read</th>
+                <th>Favorite</th>
                 <th>Remove</th>
               </tr>
             </thead>

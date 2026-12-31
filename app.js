@@ -29,8 +29,76 @@ class Library {
         this.books = books;
         this.tbody = document.querySelector("#table tbody");
 
+        // Sort & pin controls
+        this.sortBySelect = document.querySelector("#sortBy");
+        this.favoritesFirstCheckbox = document.querySelector("#favoritesFirst");
+        this.unreadFirstCheckbox = document.querySelector("#unreadFirst");
+
+        // Re-render whenever any sort or pin option changes
+        this.sortBySelect.addEventListener("change", () => this.renderAllBooks());
+        this.favoritesFirstCheckbox.addEventListener("change", () => this.renderAllBooks());
+        this.unreadFirstCheckbox.addEventListener("change", () => this.renderAllBooks());
+
         // Render the existing books.
-        this.books.forEach(book => this.renderBook(book));
+        this.renderAllBooks();
+    }
+
+    // Strip leading "The ", "A ", or "An " for accurate title sorting
+    normalizeTitle(title) {
+        // Regex breakdown: /.../ encloses pattern, ^ matches start, \s+ matches 1+ whitespace, i ignores case
+        return title.trim().replace(/^(the|a|an)\s+/i, "");
+    }
+
+    // Extract the last word of the author's name (handles extra whitespace safely)
+    getAuthorLastName(author) {
+        // Same \s+ regex token: splits on one or more consecutive whitespace characters
+        const namePieces = author.trim().split(/\s+/);
+        return namePieces[namePieces.length - 1];
+    }
+
+    sortBooks() {
+        const sortBy = this.sortBySelect.value;
+        const favoritesFirst = this.favoritesFirstCheckbox.checked;
+        const unreadFirst = this.unreadFirstCheckbox.checked;
+
+        this.books.sort((a, b) => {
+            // Pin favorites first (if enabled)
+            if (favoritesFirst && a.favorite !== b.favorite) {
+                // In .sort(), -1 places 'a' before 'b', while 1 places 'b' before 'a'
+                return a.favorite ? -1 : 1;
+            }
+
+            // Pin unread first (if enabled)
+            if (unreadFirst && a.read !== b.read) {
+                // This uses the same .sort() rule, returning -1 to keep 'a' first if it is unread.
+                return !a.read ? -1 : 1;
+            }
+
+            // Apply primary dropdown sort
+            if (sortBy === "title") {
+                // localeCompare() ensures true alphabetical sorting regardless of capitalization
+                return this.normalizeTitle(a.title).localeCompare(this.normalizeTitle(b.title));
+            }
+
+            if (sortBy === "author") {
+                // Sort by family name first, then fall back to the full author name if family names match
+                // Same localeCompare() rule: sorts alphabetically regardless of capitalization
+                return (
+                    this.getAuthorLastName(a.author).localeCompare(
+                        this.getAuthorLastName(b.author)
+                    ) || a.author.localeCompare(b.author)
+                );
+            }
+
+            // Default: "order-added" (ascending ID)
+            return a.id - b.id;
+        });
+    }
+
+    renderAllBooks() {
+        this.tbody.innerHTML = "";
+        this.sortBooks();
+        this.books.forEach((book) => this.renderBook(book));
     }
 
     markRead(checkbox, id) {
@@ -39,6 +107,11 @@ class Library {
             book.read = true;
             checkbox.checked = true;
             checkbox.disabled = true;
+
+            // Re-sort automatically if "Unread first" is active
+            if (this.unreadFirstCheckbox.checked) {
+                this.renderAllBooks();
+            }
         }
     }
 
@@ -49,6 +122,11 @@ class Library {
             book.favorite = !book.favorite;
             button.textContent = book.favorite ? "\u2605" : "\u2606";
             button.classList.toggle("favorited", book.favorite);
+
+            // Re-sort automatically if "Favorites first" is active
+            if (this.favoritesFirstCheckbox.checked) {
+                this.renderAllBooks();
+            }
         }
     }
 
@@ -84,8 +162,8 @@ class Library {
         // Push the new book instance into the books array
         this.books.push(newBook);
 
-        // Render the new book in the table.
-        this.renderBook(newBook);
+        // Re-render using the active sort & pin rules
+        this.renderAllBooks();
 
         // Reset the form for the next entry
         document.querySelector("#form").reset();
@@ -114,7 +192,7 @@ class Library {
 
         // Add an event listener so clicking the checkbox triggers markRead
         // Once a book is marked as read, the checkbox is disabled.
-        // Without a database, accidental marks exist only in the browser's DOM
+        // Without persistent storage, accidental marks exist only in memory/DOM
         // and reset on refresh.
         readCheckbox.addEventListener("click", () => {
             this.markRead(readCheckbox, book.id);
@@ -132,7 +210,7 @@ class Library {
             this.toggleFavorite(favoriteBtn, book.id);
         });
 
-        // Creat a Remove button for the remove cell
+        // Create a "Remove" button for the remove cell
         const removeBtn = document.createElement("button");
         removeBtn.textContent = "Remove";
         removeBtn.type = "button";
